@@ -132,7 +132,22 @@ export async function runCronTasks(
   ctx: { payload?: TaskPayload; context?: TaskContext }
 ): Promise<TaskResult[]> {
   await useNitroApp().ready;
-  return Promise.all(getCronTasks(cron).map((name) => runTask(name, ctx)));
+  const names = getCronTasks(cron);
+  const settled = await Promise.allSettled(names.map((name) => runTask(name, ctx)));
+  const results: TaskResult[] = [];
+  const failures: unknown[] = [];
+  for (const [index, outcome] of settled.entries()) {
+    if (outcome.status === "fulfilled") {
+      results.push(outcome.value);
+    } else {
+      console.error(`Error while running scheduled task "${names[index]}"`, outcome.reason);
+      failures.push(outcome.reason);
+    }
+  }
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+  return results;
 }
 
 function stopCronJobs(cronJobs: Cron[]): void {
