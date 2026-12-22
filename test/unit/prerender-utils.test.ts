@@ -94,6 +94,17 @@ describe("prerender utils", () => {
       expect(matches(/post$/, paths)).toEqual(["/blog/post", "/blog-post"]);
     });
 
+    it("matches global and sticky RegExp patterns across consecutive calls", () => {
+      const draftPaths = ["/draft/one", "/draft/two", "/public"];
+      const globalPattern = /\/draft\//g;
+      globalPattern.lastIndex = 5;
+
+      expect(matches(globalPattern, draftPaths)).toEqual(["/draft/one", "/draft/two"]);
+      expect(globalPattern.lastIndex).toBe(5);
+
+      expect(matches(/\/draft\//y, draftPaths)).toEqual(["/draft/one", "/draft/two"]);
+    });
+
     it("matches a function returning `true`", () => {
       expect(matches((path) => path.includes("a/b"), paths)).toEqual(["/blog/a/b"]);
       expect(matches(() => undefined, paths)).toEqual([]);
